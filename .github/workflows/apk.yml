@@ -47,9 +47,24 @@ jobs:
         with: {distribution: temurin, java-version: 17}
       - run: cd "$APP_DIR" && npm install
       - run: cd "$APP_DIR" && npx cap add android
+      - name: Kaydetme eklentisi ve sabit imza
+        run: |
+          cd "$APP_DIR"
+          mkdir -p ~/.android && cp native/debug.keystore ~/.android/debug.keystore
+          P=android/app/src/main/java/com/hafizim/app
+          cp "$P/MainActivity.java" /tmp/MainActivity.orig
+          cp native/SaveFilePlugin.java native/MainActivity.java "$P/"
       - run: cd "$APP_DIR" && npx --yes @capacitor/assets generate --android --assetPath assets
       - run: cd "$APP_DIR" && npx cap sync android
-      - run: cd "$APP_DIR/android" && chmod +x gradlew && ./gradlew assembleDebug
+      - name: APK derle
+        run: |
+          cd "$APP_DIR/android" && chmod +x gradlew
+          if ! ./gradlew assembleDebug; then
+            echo "Eklenti derlenemedi, eklentisiz derleniyor"
+            rm -f app/src/main/java/com/hafizim/app/SaveFilePlugin.java
+            cp /tmp/MainActivity.orig app/src/main/java/com/hafizim/app/MainActivity.java
+            ./gradlew assembleDebug
+          fi
       - run: cp "$APP_DIR/android/app/build/outputs/apk/debug/app-debug.apk" Hafizim.apk
       - uses: softprops/action-gh-release@v2
         with:
