@@ -24,10 +24,20 @@ jobs:
           unzip -q -o hafizim.zip -d build
           D=$(dirname "$(find build -name capacitor.config.json -not -path '*/node_modules/*' | head -1)")
           cp -r "$D/www/." _site/
+          test -f _site/index.html || { echo "HATA: index.html bulunamadi"; ls -R build | head -60; exit 1; }
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: {path: _site}
       - id: dep
         uses: actions/deploy-pages@v4
+      - name: Yayını doğrula
+        run: |
+          ls -la _site | head -20
+          sleep 25
+          code=$(curl -s -o /dev/null -w "%{http_code}" "${{ steps.dep.outputs.page_url }}index.html")
+          echo "Adres: ${{ steps.dep.outputs.page_url }} -> HTTP $code"
+          [ "$code" = "200" ] || exit 1
   apk:
     runs-on: ubuntu-latest
     steps:
